@@ -16,10 +16,55 @@ local function map_ui(buffer, mode, lhs, action, params)
 end
 
 local function setup_ui_keymaps()
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "Ddu:uiDone",
+    callback = function()
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "ddu-ff" then
+          vim.wo[win].wrap = true
+          vim.wo[win].linebreak = true
+        end
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("FileType", {
     pattern = "ddu-ff",
     callback = function(args)
-      map_ui(args.buf, "n", "<CR>", "itemAction")
+      vim.keymap.set("n", "<CR>", function()
+        if vim.b[args.buf].ddu_ui_name ~= "diagnostics" then
+          vim.fn["ddu#ui#do_action"]("itemAction")
+          return
+        end
+        local item = vim.fn["ddu#ui#get_item"]()
+        if not item or not item.action or not item.action.bufNr then return end
+        vim.fn["ddu#ui_sync_action"]("diagnostics", "itemAction")
+        local target_win = vim.api.nvim_get_current_win()
+        local target_pos = vim.api.nvim_win_get_cursor(target_win)
+        -- Finish the jump and pending UI events before opening the float.
+        vim.defer_fn(function()
+          if vim.api.nvim_get_current_win() ~= target_win
+            or vim.api.nvim_get_current_buf() ~= item.action.bufNr
+            or not vim.deep_equal(vim.api.nvim_win_get_cursor(target_win), target_pos) then return end
+          local _, float_win = vim.diagnostic.open_float({
+            scope = "line", focus = false, border = "rounded",
+            close_events = { "InsertEnter", "BufLeave" },
+          })
+          if not float_win then return end
+          -- A queued CursorMoved from the jump must not immediately close it.
+          local autocmd
+          autocmd = vim.api.nvim_create_autocmd("CursorMoved", {
+            callback = function()
+              if not vim.api.nvim_win_is_valid(float_win) then
+                vim.api.nvim_del_autocmd(autocmd)
+              elseif vim.api.nvim_get_current_win() == target_win
+                and not vim.deep_equal(vim.api.nvim_win_get_cursor(target_win), target_pos) then
+                vim.api.nvim_win_close(float_win, true)
+                vim.api.nvim_del_autocmd(autocmd)
+              end
+            end,
+          })
+        end, 50)
+      end, { buffer = args.buf, silent = true, desc = "Open item and show diagnostic details" })
       map_ui(args.buf, "n", "<Space>", "toggleSelectItem")
       map_ui(args.buf, "n", "i", "openFilterWindow")
       map_ui(args.buf, "n", "p", "preview")
@@ -86,6 +131,45 @@ function M.setup()
   })
 
   local opts = { silent = true }
+  vim.keymap.set("n", "s<Space>", function()
+    local bufnr = vim.api.nvim_get_current_buf()
+    local diagnostics = vim.diagnostic.get(bufnr)
+    table.sort(diagnostics, function(a, b)
+      if a.lnum ~= b.lnum then return a.lnum < b.lnum end
+      return a.col < b.col
+    end)
+    local items = {}
+    for _, diagnostic in ipairs(diagnostics) do
+      local severity = vim.diagnostic.severity[diagnostic.severity or vim.diagnostic.severity.ERROR]
+      local message = diagnostic.message:gsub("%s+", " ")
+      table.insert(items, {
+        word = string.format("%s %d:%d %s", severity, diagnostic.lnum + 1, diagnostic.col + 1, message),
+        action = {
+          bufNr = bufnr,
+          path = vim.api.nvim_buf_get_name(bufnr),
+          lineNr = diagnostic.lnum + 1,
+          col = diagnostic.col + 1,
+          text = diagnostic.message,
+        },
+      })
+    end
+    local max_width = 200
+    for _, item in ipairs(items) do
+      max_width = math.max(max_width, vim.fn.strdisplaywidth(item.word))
+    end
+    start({
+      name = "diagnostics",
+      -- ff otherwise truncates at 200 columns and shrinks to the item count,
+      -- hiding wrapped continuation lines when there are few diagnostics.
+      uiParams = { ff = {
+        maxWidth = max_width, autoResize = false, winHeight = 15,
+        autoAction = { name = "" },
+      } },
+      sources = { { name = "workbench_diagnostics", params = { items = items } } },
+      sourceOptions = { workbench_diagnostics = { columns = {} } },
+    })
+  end, vim.tbl_extend("force", opts, { desc = "Find current buffer diagnostics" }))
+
   vim.keymap.set("n", "sN", function()
     start({
       name = "files",
