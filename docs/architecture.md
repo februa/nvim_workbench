@@ -1,5 +1,18 @@
 # Architecture
 
+## Default native backend
+
+`bin/nvim` runs Homebrew Neovim directly with an isolated workbench generation.
+Configuration and pinned plugin checkouts are copied during `scripts/setup-native.sh`;
+dpp state and Tree-sitter parsers are generated for macOS. Successful validation
+activates the generation through `current`. State and cache are shared across native
+generations, separately from Docker. Host paths are not translated or mounted.
+
+`dev` selects this backend by default. `dev --docker` and `bin/nvim-docker` retain
+the original container path. Generated zellij session names distinguish the backends.
+
+## Preserved Docker backend
+
 The workbench deliberately freezes the editor and exposes only a narrow host boundary.
 
 ```text
@@ -62,9 +75,21 @@ operations belong to the candidate image build.
 
 ## Host boundary
 
-Only the selected project directory is mounted at `/workspace`. Mac-side Git, Codex,
-test runners, Docker tooling, Keychain, and GUI applications stay outside the editor.
-This avoids mounting SSH keys, the Docker socket, or the whole home directory.
+The selected project directory is mounted at `/workspace`. Existing absolute paths passed
+explicitly on the command line may also be mounted one at a time below `/external`; their
+parent directories and the rest of the home directory remain hidden. Nonexistent external
+paths are rejected to avoid Docker creating unintended host-side directories. Mac-side
+Git, Codex, test runners, Docker tooling, Keychain, and GUI applications stay outside the
+editor. This avoids mounting SSH keys, the Docker socket, or the whole home directory.
+
+Python project discovery is performed by the host launcher, not by the frozen image. The
+nearest ancestor containing `uv.lock` becomes the mounted workspace root, while the
+original launch directory becomes the container working directory below `/workspace`.
+When a project environment exists, its resolved host directory is nested at
+`/workspace/.venv` read-only. Pyright receives the conventional interpreter path only to
+locate `site-packages`; the macOS interpreter and native extensions are not executed.
+This preserves the image boundary while providing dependency-aware static analysis for
+normal uv projects, uv workspaces, `UV_PROJECT_ENVIRONMENT`, and centralized environments.
 
 OSC 52 sends copy operations through the terminal protocol. It works without `pbcopy`
 inside the Linux container. Every terminal multiplexer and SSH client in the path must

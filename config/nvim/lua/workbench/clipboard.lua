@@ -1,4 +1,4 @@
-if vim.env.NVIM_CONTAINER ~= "1" then
+if vim.env.NVIM_CONTAINER ~= "1" and not vim.env.SSH_CONNECTION and not vim.env.SSH_TTY then
   return
 end
 

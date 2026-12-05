@@ -12,30 +12,20 @@ while [[ -L "${script_path}" ]]; do
   fi
 done
 workbench_dir="$(cd "$(dirname "${script_path}")/.." && pwd)"
-project_dir="$(pwd -P)"
-
-container_args=()
-for arg in "$@"; do
-  if [[ "${arg}" = /* ]]; then
-    case "${arg}" in
-      "${project_dir}")
-        arg="/workspace"
-        ;;
-      "${project_dir}"/*)
-        arg="/workspace/${arg#"${project_dir}"/}"
-        ;;
-      *)
-        echo "Absolute path is outside the mounted working directory: ${arg}" >&2
-        echo "Change directory to a parent of the file, then run nvim again." >&2
-        exit 1
-        ;;
-    esac
-  fi
-  container_args+=("${arg}")
-done
-
-if (( ${#container_args[@]} == 0 )); then
-  exec "${workbench_dir}/scripts/run.sh" "${project_dir}"
-else
-  exec "${workbench_dir}/scripts/run.sh" "${project_dir}" "${container_args[@]}"
+# shellcheck disable=SC1091
+source "${workbench_dir}/scripts/native-env.sh"
+source "${workbench_dir}/scripts/project-context.sh"
+workbench_native_env
+if [[ ! -f "${XDG_CONFIG_HOME}/nvim/.ready" ]]; then
+  echo "Native workbench is not installed. Run ${workbench_dir}/scripts/setup-native.sh" >&2
+  exit 1
 fi
+if ! workbench_resolve_project_context "${PWD}"; then
+  echo "${WORKBENCH_CONTEXT_ERROR}" >&2
+  exit 1
+fi
+export NVIM_WORKBENCH_PYTHON_ENV="${WORKBENCH_HOST_PYTHON_ENV}"
+if [[ -n "${SSH_CONNECTION:-}" || -n "${SSH_TTY:-}" ]]; then
+  export NVIM_NOTTYFAST=1
+fi
+exec "${WORKBENCH_NATIVE_NVIM}" "$@"

@@ -8,6 +8,9 @@ mkdir -p "${install_dir}"
 ln -sfn "${repo_dir}/bin/dev" "${install_dir}/dev"
 ln -sfn "${repo_dir}/bin/nvim" "${install_dir}/nvim"
 
+ln -sfn "${repo_dir}/bin/nvim-docker" "${install_dir}/nvim-docker"
+
+echo "Installed nvim-docker -> ${repo_dir}/bin/nvim-docker"
 echo "Installed dev -> ${repo_dir}/bin/dev"
 echo "Installed nvim -> ${repo_dir}/bin/nvim"
 case ":${PATH}:" in

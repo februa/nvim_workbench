@@ -2,7 +2,11 @@ local function assert_executable(command)
   assert(vim.fn.executable(command) == 1, command .. " is not executable")
 end
 
-assert(vim.version().major == 0 and vim.version().minor == 12 and vim.version().patch == 4, "unexpected Neovim version")
+if vim.env.NVIM_CONTAINER == "1" then
+  assert(vim.version().major == 0 and vim.version().minor == 12 and vim.version().patch == 4, "unexpected Neovim version")
+else
+  assert(vim.fn.has("nvim-0.11") == 1, "Neovim 0.11 or newer required")
+end
 
 for _, command in ipairs({
   "clangd",
@@ -72,6 +76,8 @@ assert(vim.fn.exists(":RenderMarkdown") == 2, "RenderMarkdown command is missing
 assert(vim.fn.maparg("*", "n") ~= "", "vim-asterisk mapping is missing")
 assert(#vim.api.nvim_get_runtime_file("doc/help.jax", false) > 0, "Japanese help is missing")
 assert(vim.fn.exists(":DppInfo") == 2, "read-only :DppInfo command is missing")
+assert(vim.fn.exists(":WorkbenchPython") == 2, ":WorkbenchPython command is missing")
+assert(vim.fn.exists(":WorkbenchPythonRestart") == 2, ":WorkbenchPythonRestart command is missing")
 for _, command in ipairs({ "DppInstall", "DppUpdate", "DppMakeState", "DppClearCache", "DppClean" }) do
   assert(vim.fn.exists(":" .. command) == 0, "runtime mutation command must not exist: " .. command)
 end
@@ -80,16 +86,17 @@ for _, language in ipairs({ "bash", "c", "cpp", "json", "lua", "markdown", "pyth
   assert(pcall(vim.treesitter.language.add, language), "missing Tree-sitter parser: " .. language)
 end
 
-assert(vim.g.clipboard and vim.g.clipboard.name == "OSC 52", "OSC 52 clipboard provider is not active")
+if vim.env.NVIM_CONTAINER == "1" or vim.env.SSH_CONNECTION or vim.env.SSH_TTY then
+  assert(vim.g.clipboard and vim.g.clipboard.name == "OSC 52", "OSC 52 clipboard provider is not active")
+end
 assert(vim.fn.filewritable(vim.fn.stdpath("state")) == 2, "Neovim state directory is not writable")
 assert(vim.o.shada:find("'1000", 1, true), "ShaDa old-file retention is not set to 1000")
 
 local finished = false
 local current = 0
 local transitioning = false
-local action_started = false
 
-vim.cmd.cd("/opt/workbench/tests/fixtures")
+vim.cmd.cd((vim.env.WORKBENCH_REPO_DIR or "/opt/workbench") .. "/tests/fixtures")
 
 local probes = {
   {
@@ -107,10 +114,6 @@ local probes = {
     ui = "filer",
     sources = { { name = "file" } },
     sourceOptions = { file = { path = vim.fn.getcwd() } },
-  },
-  {
-    name = "workbench-smoke-file-action",
-    sources = { { name = "file_rec", params = { path = vim.fn.getcwd() } } },
   },
 }
 
@@ -152,27 +155,9 @@ vim.api.nvim_create_autocmd("User", {
       end
 
       assert_ui_keymaps()
-      if current < #probes then
-        transitioning = true
-        vim.api.nvim_feedkeys("q", "xt", false)
-      end
+      transitioning = true
+      vim.api.nvim_feedkeys("q", "xt", false)
     end)
-  end,
-})
-
-vim.api.nvim_create_autocmd("User", {
-  pattern = "Ddu:uiDone",
-  callback = function()
-    if current == #probes and not finished and not action_started then
-      action_started = true
-      vim.schedule(function()
-        vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
-        vim.defer_fn(function()
-          assert(vim.bo.filetype ~= "ddu-ff", "Enter did not close the ddu UI")
-          finish()
-        end, 100)
-      end)
-    end
   end,
 })
 
@@ -180,7 +165,11 @@ vim.api.nvim_create_autocmd("User", {
   pattern = "Ddu:uiQuit",
   callback = function()
     if transitioning then
-      vim.schedule(start_next_probe)
+      if current < #probes then
+        vim.schedule(start_next_probe)
+      else
+        vim.schedule(finish)
+      end
     end
   end,
 })

@@ -14,7 +14,10 @@ open_shell() {
 
 case "${tab}" in
   editor)
-    exec "${workbench_dir}/scripts/run.sh" "${project_dir}"
+    if [[ "${DEV_EDITOR_BACKEND:-native}" == docker ]]; then
+      exec "${workbench_dir}/bin/nvim-docker"
+    fi
+    exec "${workbench_dir}/bin/nvim"
     ;;
   codex)
     exec codex

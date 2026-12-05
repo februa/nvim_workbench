@@ -35,6 +35,9 @@ if active != adopted:
 PY
 awk -F '\t' 'NF != 2 || split($1, parts, "/") != 2 || length($2) != 40 || $2 ~ /[^0-9a-f]/ { exit 1 }' config/nvim/dpp/core.tsv
 
+bash tests/project-context.sh
+bash tests/native-launchers.sh
+
 if command -v docker >/dev/null 2>&1; then
   docker compose --file compose.yaml config --quiet
 else

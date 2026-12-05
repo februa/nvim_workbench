@@ -3,7 +3,7 @@ local current = 0
 local transitioning = false
 local action_started = false
 
-vim.cmd.cd("/opt/workbench/tests/fixtures")
+vim.cmd.cd((vim.env.WORKBENCH_REPO_DIR or "/opt/workbench") .. "/tests/fixtures")
 
 local probes = {
   {

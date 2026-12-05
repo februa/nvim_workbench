@@ -14,17 +14,19 @@ done
 workbench_dir="$(cd "$(dirname "${script_path}")/.." && pwd)"
 project_dir="${PWD}"
 force_rebuild=0
+backend=native
 project_arg_seen=0
 
 usage() {
   cat <<'EOF'
-Usage: dev [--rebuild] [PROJECT_DIR]
+Usage: dev [--docker] [--rebuild] [PROJECT_DIR]
 
 Open a project in a reusable zellij session. Git worktrees get Neovim, Codex,
 Git, and Test tabs; other directories get Neovim only.
 
 Options:
-  --rebuild  Rebuild the frozen Neovim image before starting
+  --docker   Use the preserved Docker editor
+  --rebuild  Select Docker and rebuild the frozen Neovim image before starting
   -h, --help Show this help
 
 Environment:
@@ -35,7 +37,11 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --docker)
+      backend=docker
+      ;;
     --rebuild)
+      backend=docker
       force_rebuild=1
       ;;
     -h|--help)
@@ -76,7 +82,7 @@ if [[ ! -d "${project_dir}" ]]; then
 fi
 project_dir="$(cd "${project_dir}" && pwd)"
 
-for tool in docker zellij git; do
+for tool in zellij git; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     echo "Required command not found: ${tool}" >&2
     exit 1
@@ -88,7 +94,7 @@ if [[ -n "${ZELLIJ:-}" ]]; then
   exit 1
 fi
 
-if ! docker info >/dev/null 2>&1; then
+if [[ "${backend}" == docker ]] && ! docker info >/dev/null 2>&1; then
   echo "Docker is not running. Start Docker Desktop and retry." >&2
   exit 1
 fi
@@ -110,7 +116,7 @@ if git -C "${project_dir}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   fi
 fi
 
-if [[ "${force_rebuild}" -eq 1 ]] || ! docker image inspect "${NVIM_IMAGE}" >/dev/null 2>&1; then
+if [[ "${backend}" == docker ]] && { [[ "${force_rebuild}" -eq 1 ]] || ! docker image inspect "${NVIM_IMAGE}" >/dev/null 2>&1; }; then
   echo "Building ${NVIM_IMAGE}..."
   "${workbench_dir}/scripts/build.sh"
 fi
@@ -123,7 +129,11 @@ project_slug="${project_slug:0:8}"
 project_checksum="$(printf '%s' "${project_dir}" | cksum | awk '{print $1}')"
 project_hash="$(printf '%08x' "${project_checksum}")"
 mode_letter="${workspace_mode:0:1}"
-session_name="${DEV_SESSION_NAME:-d-${project_slug:-project}-${project_hash}-${mode_letter}}"
+session_prefix=d
+if [[ "${backend}" == native ]]; then
+  session_prefix=n
+fi
+session_name="${DEV_SESSION_NAME:-${session_prefix}-${project_slug:-project}-${project_hash}-${mode_letter}}"
 
 session_state="$(zellij list-sessions --no-formatting 2>/dev/null | awk -v name="${session_name}" '$1 == name { print; exit }' || true)"
 if [[ -n "${session_state}" && "${session_state}" != *"(EXITED"* ]]; then
@@ -133,6 +143,7 @@ if [[ -n "${session_state}" ]]; then
   zellij delete-session "${session_name}" --force
 fi
 
+export DEV_EDITOR_BACKEND="${backend}"
 export DEV_PROJECT_DIR="${project_dir}"
 export DEV_WORKBENCH_DIR="${workbench_dir}"
 

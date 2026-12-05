@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path="${BASH_SOURCE[0]}"
+while [[ -L "${script_path}" ]]; do
+  script_dir="$(cd "$(dirname "${script_path}")" && pwd)"
+  link_target="$(readlink "${script_path}")"
+  if [[ "${link_target}" = /* ]]; then
+    script_path="${link_target}"
+  else
+    script_path="${script_dir}/${link_target}"
+  fi
+done
+workbench_dir="$(cd "$(dirname "${script_path}")/.." && pwd)"
+# shellcheck disable=SC1091
+source "${workbench_dir}/scripts/project-context.sh"
+launch_dir="$(pwd -P)"
+if ! workbench_resolve_project_context "${launch_dir}"; then
+  echo "${WORKBENCH_CONTEXT_ERROR}" >&2
+  exit 1
+fi
+project_dir="${WORKBENCH_PROJECT_DIR}"
+
+container_args=()
+run_args=()
+external_index=0
+for arg in "$@"; do
+  if [[ "${arg}" = /* ]]; then
+    case "${arg}" in
+      "${project_dir}")
+        arg="/workspace"
+        ;;
+      "${project_dir}"/*)
+        arg="/workspace/${arg#"${project_dir}"/}"
+        ;;
+      *)
+        if [[ ! -e "${arg}" ]]; then
+          echo "External path does not exist and cannot be bind-mounted: ${arg}" >&2
+          echo "Create it first, or change directory to its parent before running nvim." >&2
+          exit 1
+        fi
+        external_name="$(basename "${arg}")"
+        external_name="${external_name//:/_}"
+        container_path="/external/${external_index}-${external_name}"
+        run_args+=(--workbench-bind "${arg}" "${container_path}")
+        arg="${container_path}"
+        external_index=$((external_index + 1))
+        ;;
+    esac
+  fi
+  container_args+=("${arg}")
+done
+
+run_args+=(--)
+if (( ${#container_args[@]} > 0 )); then
+  run_args+=("${container_args[@]}")
+fi
+exec "${workbench_dir}/scripts/run.sh" "${launch_dir}" "${run_args[@]}"

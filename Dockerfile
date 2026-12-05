@@ -207,6 +207,7 @@ RUN set -eux; \
         /home/nvim/.cache/nvim \
         /home/nvim/.local/state/nvim \
         /home/nvim/.local/state/nvim/shada \
+        /external \
         /workspace; \
     chown -R nvim:nvim /home/nvim/.cache /home/nvim/.local/state /workspace
 
