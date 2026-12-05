@@ -76,25 +76,12 @@ local function setup_statusline()
 end
 
 local function setup_key_hints()
-  local which_key = require("which-key")
-  which_key.setup({
-    preset = "helix",
-    delay = 300,
-    icons = {
-      breadcrumb = ">",
-      separator = "->",
-      group = "+",
-      mappings = capabilities.nerd_font,
-      rules = capabilities.nerd_font and {} or false,
-      colors = capabilities.nerd_font,
-    },
-  })
-  which_key.add({
-    { "s", group = "ddu/search" },
-    { "<leader>", group = "leader" },
-    { "<leader>r", group = "rename/run" },
-    { "g", group = "navigation" },
-  })
+  local key_menu = require("key-menu")
+  key_menu.set("n", "s", { desc = "ddu/search" })
+  key_menu.set("n", "<Space>", { desc = "Leader commands" })
+  key_menu.set("n", "<Space>r", { desc = "Rename/run" })
+  key_menu.set("n", "<Space>c", { desc = "Code actions" })
+  key_menu.set("n", "g", { desc = "Navigation" })
 end
 
 local function setup_markdown()

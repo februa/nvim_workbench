@@ -123,7 +123,7 @@ repo = 'nvim-lualine/lualine.nvim'
 reason = 'Compact statusline with runtime-selected plain or Nerd Font display.'
 
 [[adopted]]
-repo = 'folke/which-key.nvim'
+repo = 'emmanueltouzery/key-menu.nvim'
 reason = 'Displays only the key groups that exist in the current workbench.'
 
 [[adopted]]
@@ -142,6 +142,10 @@ reason = 'Frozen icon column selected at runtime; the plain filename column rema
 [[adopted]]
 repo = 'shellRaining/hlchunk.nvim'
 reason = 'Shows indentation guides and highlights the current code block.'
+
+[[rejected]]
+repo = 'folke/which-key.nvim'
+reason = 'Replaced by key-menu.nvim at user request.'
 
 [[rejected]]
 repo = 'numToStr/Comment.nvim'

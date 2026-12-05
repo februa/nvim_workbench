@@ -14,7 +14,7 @@ then deferred.
 | ddu | The ff UI, filer UI, file/buffer/recent/line/rg sources, file kind, substring matcher, and runtime-selected plain/icon filename columns are retained. |
 | Editing | `nvim-autopairs`, `nvim-surround`, and `vim-asterisk` are retained. |
 | Feedback and help | `fidget.nvim` and `vimdoc-ja` are retained. |
-| Display | Wisteria, lualine, which-key, Markdown rendering, and web-devicons are retained; Nerd Font symbols are an explicit runtime option. |
+| Display | Wisteria, lualine, key-menu, Markdown rendering, and web-devicons are retained; Nerd Font symbols are an explicit runtime option. |
 | Existing workbench | Tree-sitter, native LSP completion, conform.nvim, and gitsigns.nvim remain. |
 | Muscle memory | `sN`, `s;`, `sm`, `s/`, `sg`, `sn`, insert-mode `jj`, visual indent retention, and `Y=y$` are retained. |
 

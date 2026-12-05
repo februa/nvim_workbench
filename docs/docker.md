@@ -72,7 +72,7 @@ NVIM_NERD_FONT=1 nvim .
 ```
 
 The same frozen image is used in both modes. The flag switches the ddu filename column,
-lualine's rounded bubbles style, which-key, and Markdown symbols at runtime; it never downloads plugins.
+lualine's rounded bubbles style, key-menu, and Markdown symbols at runtime; it never downloads plugins.
 Use `NVIM_NERD_FONT=0` or omit the variable to return to plain symbols.
 
 The detected workspace root is mounted at `/workspace`, and all arguments are forwarded

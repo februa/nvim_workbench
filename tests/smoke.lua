@@ -42,7 +42,7 @@ for _, plugin in ipairs({
   "render-markdown.nvim",
   "vim-asterisk",
   "vimdoc-ja",
-  "which-key.nvim",
+  "key-menu.nvim",
   "wisteria.nvim",
 }) do
   local spec = vim.fn["dpp#get"](plugin)
@@ -54,7 +54,7 @@ assert(pcall(require, "fidget"), "fidget.nvim failed to load")
 assert(pcall(require, "nvim-autopairs"), "nvim-autopairs failed to load")
 assert(pcall(require, "nvim-surround"), "nvim-surround failed to load")
 assert(pcall(require, "lualine"), "lualine.nvim failed to load")
-assert(pcall(require, "which-key"), "which-key.nvim failed to load")
+assert(pcall(require, "key-menu"), "key-menu.nvim failed to load")
 assert(pcall(require, "render-markdown"), "render-markdown.nvim failed to load")
 assert(pcall(require, "nvim-web-devicons"), "nvim-web-devicons failed to load")
 local nerd_font = vim.env.NVIM_NERD_FONT == "1"
