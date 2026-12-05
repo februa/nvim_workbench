@@ -78,3 +78,93 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end
   end,
 })
+
+local signature_group = vim.api.nvim_create_augroup("WorkbenchSignatureHelp", { clear = true })
+local signature_context = {}
+
+local function argument_start()
+  return vim.fn.searchpairpos("(", "", ")", "bnW", function()
+    -- Parentheses in strings/comments do not delimit function arguments.
+    local node = vim.treesitter.get_node({ ignore_injections = false })
+    while node do
+      if node:type():find("string") or node:type():find("comment") then return 1 end
+      node = node:parent()
+    end
+    return 0
+  end, 0, 50)
+end
+
+local function show_signature()
+  local bufnr = vim.api.nvim_get_current_buf()
+  local start = argument_start()
+  signature_context[bufnr] = start[1] > 0 and {
+    start = start,
+    tick = vim.api.nvim_buf_get_changedtick(bufnr),
+    position = vim.api.nvim_win_get_cursor(0),
+    revision = 0,
+  } or nil
+  vim.lsp.buf.signature_help({
+    focusable = false, border = "rounded", silent = true,
+    close_events = { "InsertLeave", "BufLeave", "CursorMoved" },
+  })
+end
+
+vim.api.nvim_create_autocmd("CursorMovedI", {
+  group = signature_group,
+  callback = function(event)
+    local context = signature_context[event.buf]
+    if not context then return end
+    if vim.deep_equal(argument_start(), context.start) then
+      local tick = vim.api.nvim_buf_get_changedtick(event.buf)
+      local position = vim.api.nvim_win_get_cursor(0)
+      local moved = not vim.deep_equal(position, context.position)
+      local edited = tick ~= context.tick
+      if not moved and not edited then return end
+      context.tick, context.position = tick, position
+      context.revision = context.revision + 1
+      -- Typing keeps the current hint; cursor-only movement refreshes it.
+      if edited then return end
+      local revision = context.revision
+      vim.defer_fn(function()
+        if signature_context[event.buf] == context and context.revision == revision
+          and vim.api.nvim_get_current_buf() == event.buf
+          and vim.api.nvim_get_mode().mode == "i"
+          and vim.api.nvim_buf_get_changedtick(event.buf) == tick
+          and vim.deep_equal(vim.api.nvim_win_get_cursor(0), position) then
+          show_signature()
+        end
+      end, 100)
+      return
+    end
+    signature_context[event.buf] = nil
+    local win = vim.b[event.buf].lsp_floating_preview
+    if win and vim.api.nvim_win_is_valid(win)
+      and vim.w[win]["textDocument/signatureHelp"] then
+      vim.api.nvim_win_close(win, true)
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd({ "InsertLeave", "BufLeave", "BufWipeout" }, {
+  group = signature_group,
+  callback = function(event) signature_context[event.buf] = nil end,
+})
+
+-- Ask after the trigger character has been inserted so the server sees it.
+vim.api.nvim_create_autocmd("InsertCharPre", {
+  group = signature_group,
+  callback = function(event)
+    local char = vim.v.char
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = event.buf, method = "textDocument/signatureHelp" })) do
+      local provider = client.server_capabilities.signatureHelpProvider
+      if provider and vim.tbl_contains(provider.triggerCharacters or {}, char) then
+        vim.schedule(function()
+          if vim.api.nvim_get_current_buf() == event.buf and vim.api.nvim_get_mode().mode == "i" then
+            show_signature()
+          end
+        end)
+        break
+      end
+    end
+  end,
+})
