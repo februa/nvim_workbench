@@ -107,6 +107,10 @@ rev = 'ca24f39b608df1a8593f665d2ee0680ff55232e9'
 
 # Display layer selected from the deferred Windows configuration.
 [[plugins]]
+repo = 'shellRaining/hlchunk.nvim'
+rev = '4ddc056e4ca45f1c7dc6aa21935df710b263b1aa'
+
+[[plugins]]
 repo = 'masisz/wisteria.nvim'
 rev = 'cc5606c471511a608961e0f48a9d13b228dded7b'
 

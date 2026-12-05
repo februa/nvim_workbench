@@ -2,6 +2,26 @@ local M = {}
 
 function M.setup()
   require("workbench.display").setup()
+  local indent_exclusions = {
+    ["ddu-ff"] = true, ["ddu-ff-filter"] = true, ["ddu-filer"] = true,
+    help = true, qf = true, terminal = true,
+  }
+  require("hlchunk").setup({
+    indent = {
+      enable = true,
+      chars = { "│" },
+      style = { "#505060" },
+      exclude_filetypes = indent_exclusions,
+    },
+    chunk = {
+      enable = true,
+      use_treesitter = true,
+      style = { "#a09acb", "#e06c75" },
+      duration = 0,
+      delay = 0,
+      exclude_filetypes = indent_exclusions,
+    },
+  })
 
   require("nvim-treesitter").setup({
     install_dir = vim.fn.stdpath("data") .. "/site",

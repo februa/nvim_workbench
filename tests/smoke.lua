@@ -32,6 +32,7 @@ for _, plugin in ipairs({
   "ddu-column-icon_filename",
   "fidget.nvim",
   "gitsigns.nvim",
+  "hlchunk.nvim",
   "lualine.nvim",
   "nvim-lspconfig",
   "nvim-autopairs",

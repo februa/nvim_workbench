@@ -139,6 +139,10 @@ repo = 'ryota2357/ddu-column-icon_filename'
 reason = 'Frozen icon column selected at runtime; the plain filename column remains the default.'
 
 # 不採用: conflicts with the workbench boundary or is superseded.
+[[adopted]]
+repo = 'shellRaining/hlchunk.nvim'
+reason = 'Shows indentation guides and highlights the current code block.'
+
 [[rejected]]
 repo = 'numToStr/Comment.nvim'
 reason = 'Superseded by Neovim 0.12 built-in gc operators.'
@@ -224,10 +228,6 @@ reason = 'Defer until the frozen language set includes the relevant web parsers.
 [[deferred]]
 repo = 'JoosepAlviste/nvim-ts-context-commentstring'
 reason = 'Defer until embedded-language comment behavior is required.'
-
-[[deferred]]
-repo = 'shellRaining/hlchunk.nvim'
-reason = 'Visual enhancement with no bearing on the core workflow.'
 
 [[deferred]]
 repo = 'm-demare/hlargs.nvim'

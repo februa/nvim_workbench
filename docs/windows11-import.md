@@ -18,7 +18,7 @@ then deferred.
 | Existing workbench | Tree-sitter, native LSP completion, conform.nvim, and gitsigns.nvim remain. |
 | Muscle memory | `sN`, `s;`, `sm`, `s/`, `sg`, `sn`, insert-mode `jj`, visual indent retention, and `Y=y$` are retained. |
 
-There are 33 adopted repositories. `core.tsv` pins the six dpp bootstrap repositories;
+There are 34 adopted repositories. `core.tsv` pins the six dpp bootstrap repositories;
 `plugins.toml` is the active dpp definition and pins the other 27 repositories.
 
 ## 不採用
