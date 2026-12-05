@@ -9,6 +9,8 @@ opt.ignorecase = true
 opt.smartcase = true
 opt.signcolumn = "yes"
 opt.updatetime = 250
+-- Show completion candidates without inserting or selecting the first match.
+opt.completeopt = { "menu", "menuone", "noinsert", "noselect" }
 opt.timeoutlen = 400
 opt.splitright = true
 opt.splitbelow = true
