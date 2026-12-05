@@ -13,6 +13,14 @@ The Docker editor remains available as an explicit alternative.
 
 ## Native installation
 
+In a Python buffer, press `Space r r` to save and run the file in a bottom terminal.
+The runner uses `NVIM_WORKBENCH_PYTHON_ENV` (the environment shown by
+`:WorkbenchPython`), then the project's `.venv`, or `python3` if neither is configured.
+It runs from the project root and reuses the output window on subsequent runs.
+Terminal mode supports `input()` and `Ctrl+C`. Press `Esc` twice to return to normal
+mode, then `q` to hide the output or `Space r r` to run again after the process exits.
+Running again while a process is active focuses its terminal without starting another.
+
 Install Apple's Command Line Tools (`xcode-select --install`) if needed, then:
 
 ```bash
