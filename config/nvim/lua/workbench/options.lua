@@ -18,6 +18,10 @@ opt.list = true
 opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
 opt.inccommand = "split"
 opt.cursorline = true
+opt.cursorlineopt = "number"
+-- Keep signs/folds, then mark the cursor line between its number and the text.
+-- Compare absolute lines so cursor movement works without relativenumber.
+opt.statuscolumn = '%C%s%=%l %#CursorLineNr#%{v:virtnum == 0 && v:lnum == line(".") ? "▎" : " "} '
 opt.scrolloff = 8
 opt.termguicolors = true
 opt.helplang = { "ja", "en" }

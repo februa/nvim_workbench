@@ -1,5 +1,9 @@
 local map = vim.keymap.set
 map("n", "s", "<Nop>", { desc = "Workbench shortcut prefix" })
+map("n", "sh", "<C-w>h", { desc = "Move to left window" })
+map("n", "sj", "<C-w>j", { desc = "Move to window below" })
+map("n", "sk", "<C-w>k", { desc = "Move to window above" })
+map("n", "sl", "<C-w>l", { desc = "Move to right window" })
 
 map("n", "<Esc>", "<cmd>nohlsearch<CR>")
 map("n", "<leader>w", "<cmd>write<CR>", { desc = "Write buffer" })
